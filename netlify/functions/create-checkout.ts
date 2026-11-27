@@ -50,10 +50,11 @@ class CreateCheckoutController extends BaseController {
             const userId = verifiedUserId;
 
             // 1. Get or Create Workspace for user
-            const { data: workspace, error: wsError } = await (supabaseAdmin as any).from("workspaces")
+            const { data: existingWorkspace, error: wsError } = await (supabaseAdmin as any).from("workspaces")
                 .select("id")
                 .eq("owner_id", userId)
                 .maybeSingle();
+            let workspace = existingWorkspace;
 
             if (wsError) throw wsError;
 

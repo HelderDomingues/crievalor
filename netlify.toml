@@ -21,7 +21,7 @@
   status = 301
   force = true
 
-# URLs mortas sem substituto: status 404 real (decisão 16/11/2026)
+# URLs mortas sem substituto: status 404 real
 [[redirects]]
   from = "/mar"
   to = "/404"
@@ -32,15 +32,16 @@
   to = "/404"
   status = 404
 
+# URLs antigas de identidade visual são compatíveis com o portfólio atual.
 [[redirects]]
   from = "/identidade-visual"
-  to = "/404"
-  status = 404
+  to = "/portfolio"
+  status = 301
 
 [[redirects]]
   from = "/identidade-visual-preview"
-  to = "/404"
-  status = 404
+  to = "/portfolio"
+  status = 301
 
 # SPA fallback (deve ser o último)
 [[redirects]]
