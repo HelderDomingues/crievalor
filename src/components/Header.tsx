@@ -62,7 +62,7 @@ const Header = () => {
 
   const servicesItems = [
     { title: "Projetos Customizados", path: "/projetos" },
-    { title: "Identidades Visuais", path: "/identidade-visual" },
+    { title: "Identidades Visuais", path: "/portfolio" },
     { title: "Treinamentos", path: "/mentorias" },
   ];
 

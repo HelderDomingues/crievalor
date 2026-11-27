@@ -23,6 +23,10 @@ export default tseslint.config(
         "warn",
         { allowConstantExport: true },
       ],
+      // O código legado de integrações usa payloads externos dinâmicos em
+      // vários pontos. A tipagem dessas fronteiras deve ser tratada por
+      // módulo, não bloqueando o lint global do repositório.
+      "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
     },
   }

@@ -9,6 +9,7 @@ import {
   CardTitle 
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Eye, ExternalLink, ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -24,7 +25,37 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxImageIndex, setLightboxImageIndex] = useState(0);
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
-  
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+
+  // Chips vêm dos próprios projetos: evita uma query extra no servidor e não
+  // mostra categoria vazia (que não levaria a nenhum resultado).
+  const categoryChips = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of projects) {
+      const name = (p.category || "").trim();
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"))
+      .map(([name, count]) => ({ name, count }));
+  }, [projects]);
+
+  // A ordem vem do serviço (sort_mode): o filtro só recorta, nunca reordena.
+  const visible = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return projects.filter((p) => {
+      if (categoryFilter && p.category !== categoryFilter) return false;
+      if (!q) return true;
+      return [p.title, p.client ?? "", p.description, ...(p.tags ?? [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [projects, categoryFilter, query]);
+
+  const hasFilters = categoryFilter !== null || query.trim() !== "";
+
   const handleSelectProject = (project: PortfolioProject) => {
     setSelectedProject(project);
     setDialogOpen(true);
@@ -36,22 +67,24 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
     }
   };
 
+  // A navegação anterior/próxima percorre a lista JÁ filtrada: hoje ela usava
+  // a lista completa e ignorava o filtro ativo.
   const getCurrentProjectIndex = () => {
     if (!selectedProject) return -1;
-    return projects.findIndex(p => p.id === selectedProject.id);
+    return visible.findIndex(p => p.id === selectedProject.id);
   };
 
   const handlePreviousProject = () => {
     const currentIndex = getCurrentProjectIndex();
     if (currentIndex > 0) {
-      setSelectedProject(projects[currentIndex - 1]);
+      setSelectedProject(visible[currentIndex - 1]);
     }
   };
 
   const handleNextProject = () => {
     const currentIndex = getCurrentProjectIndex();
-    if (currentIndex < projects.length - 1) {
-      setSelectedProject(projects[currentIndex + 1]);
+    if (currentIndex < visible.length - 1) {
+      setSelectedProject(visible[currentIndex + 1]);
     }
   };
 
@@ -76,7 +109,7 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
   const handleLightboxPreviousProject = () => {
     const currentIndex = getCurrentProjectIndex();
     if (currentIndex > 0) {
-      const prevProject = projects[currentIndex - 1];
+      const prevProject = visible[currentIndex - 1];
       const allImages = [prevProject.coverImage, ...(prevProject.gallery || [])];
       setSelectedProject(prevProject);
       setLightboxImages(allImages);
@@ -86,8 +119,8 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
 
   const handleLightboxNextProject = () => {
     const currentIndex = getCurrentProjectIndex();
-    if (currentIndex < projects.length - 1) {
-      const nextProject = projects[currentIndex + 1];
+    if (currentIndex < visible.length - 1) {
+      const nextProject = visible[currentIndex + 1];
       const allImages = [nextProject.coverImage, ...(nextProject.gallery || [])];
       setSelectedProject(nextProject);
       setLightboxImages(allImages);
@@ -97,53 +130,138 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
 
   return (
     <div>
+      {/* Filtro por categoria */}
+      <div className="mb-6 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setCategoryFilter(null)}
+          aria-pressed={categoryFilter === null}
+          className={`rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            categoryFilter === null
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Todas <span className="opacity-70">{projects.length}</span>
+        </button>
+        {categoryChips.map(({ name, count }) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => setCategoryFilter(name)}
+            aria-pressed={categoryFilter === name}
+            className={`rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              categoryFilter === name
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {name} <span className="opacity-70">{count}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Busca + contador */}
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar por título, cliente ou tag"
+          aria-label="Buscar projetos"
+          className="h-10 w-full sm:w-72"
+        />
+        <p className="text-sm text-muted-foreground">
+          {hasFilters
+            ? `${visible.length} de ${projects.length} projeto${projects.length === 1 ? "" : "s"}`
+            : `${projects.length} projeto${projects.length === 1 ? "" : "s"}`}
+        </p>
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setCategoryFilter(null);
+              setQuery("");
+            }}
+          >
+            <X className="mr-2 h-4 w-4" />
+            Limpar filtros
+          </Button>
+        )}
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border p-12 text-center">
+          <p className="text-lg font-medium">Nenhum projeto encontrado</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Nada corresponde a {categoryFilter ? `"${categoryFilter}"` : "estes filtros"}
+            {query.trim() ? ` e "${query.trim()}"` : ""}.
+          </p>
+          <Button
+            variant="outline"
+            className="mt-4"
+            onClick={() => {
+              setCategoryFilter(null);
+              setQuery("");
+            }}
+          >
+            Ver todos os projetos
+          </Button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {projects.map((project) => (
-          <Card key={project.id} className="group overflow-hidden hover:shadow-lg transition-all duration-300 border border-border">
+        {visible.map((project) => (
+          <Card key={project.id} className="group overflow-hidden border border-border transition-all duration-300 hover:border-primary/40 hover:shadow-lg">
             <div className="relative overflow-hidden aspect-square">
-              <img 
-                src={project.coverImage} 
+              <img
+                src={project.coverImage}
                 alt={project.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-300">
+              {/* Overlay só aparece no hover/foco, com fundo próprio: sem ele os
+                  botões sumiam sobre imagens claras. */}
+              <div className="absolute inset-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100 focus-within:opacity-100">
                 <Button
-                  variant="outline"
-                  size="icon"
-                  className="rounded-full bg-background/80 mr-2"
+                  size="sm"
+                  className="bg-background/90 text-foreground hover:bg-background"
                   onClick={() => handleSelectProject(project)}
                 >
-                  <Eye className="h-5 w-5" />
+                  <Eye className="mr-2 h-4 w-4" />
+                  Ver projeto
                 </Button>
                 {project.projectUrl && (
                   <Button
                     variant="outline"
                     size="icon"
-                    className="rounded-full bg-background/80"
+                    aria-label={`Abrir o site de ${project.title} em nova aba`}
+                    className="border-white/20 bg-black/40 text-white hover:bg-black/70 hover:text-white"
                     onClick={() => handleOpenProjectUrl(project.projectUrl)}
                   >
-                    <ExternalLink className="h-5 w-5" />
+                    <ExternalLink className="h-4 w-4" />
                   </Button>
                 )}
               </div>
             </div>
-            <CardHeader className="p-4">
-              <CardTitle className="text-lg">{project.title}</CardTitle>
-              <CardDescription>{project.category}</CardDescription>
+            <CardHeader className="p-4 pb-2">
+              <CardTitle className="text-base leading-snug">{project.title}</CardTitle>
+              <CardDescription>{project.category || "Portfólio"}</CardDescription>
             </CardHeader>
-            <CardFooter className="p-4 pt-0 flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">
+            <CardFooter className="flex items-center justify-between p-4 pt-0">
+              <span className="text-xs text-muted-foreground">
                 {project.date
                   ? new Date(project.date + "T00:00:00").toLocaleDateString('pt-BR', { year: 'numeric', month: 'short' })
                   : ""}
               </span>
-              <Button variant="outline" size="sm" onClick={() => handleSelectProject(project)}>
-                Ver detalhes
+              <Button variant="ghost" size="sm" onClick={() => handleSelectProject(project)}>
+                Detalhes
               </Button>
             </CardFooter>
           </Card>
         ))}
       </div>
+      )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-4xl max-h-[90vh]">
@@ -167,7 +285,7 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
                     variant="outline"
                     size="icon"
                     onClick={handleNextProject}
-                    disabled={getCurrentProjectIndex() === projects.length - 1}
+                    disabled={getCurrentProjectIndex() === visible.length - 1}
                   >
                     <ChevronRight className="h-4 w-4" />
                   </Button>
@@ -227,24 +345,31 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
 
       {/* Lightbox Modal */}
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
-        <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 bg-black/95 border-0">
-          <div className="relative w-full h-full flex items-center justify-center">
-            {/* Close Button */}
+        <DialogContent
+          hideCloseButton
+          className="h-[95vh] w-[95vw] max-h-[95vh] max-w-[95vw] overflow-hidden border-0 bg-black/95 p-0 sm:rounded-none"
+        >
+          <DialogTitle className="sr-only">
+            {selectedProject ? selectedProject.title : "Galeria de imagens"}
+          </DialogTitle>
+          <div className="relative flex h-full w-full items-center justify-center">
+            {/* Fechar — fundo próprio para ficar legível sobre qualquer imagem */}
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
-              className="absolute top-4 right-4 z-50 text-white hover:bg-white/20"
+              className="absolute right-4 top-4 z-50 h-10 w-10 border-white/10 bg-black/60 text-white hover:bg-black/80 hover:text-white"
+              aria-label="Fechar imagem"
               onClick={() => setLightboxOpen(false)}
             >
-              <X className="h-6 w-6" />
+              <X className="h-5 w-5" />
             </Button>
 
             {/* Project Navigation */}
-            <div className="absolute top-4 left-4 z-50 flex gap-2">
+            <div className="absolute left-4 top-4 z-50 flex gap-2">
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="text-white hover:bg-white/20"
+                className="border-white/10 bg-black/60 text-white hover:bg-black/80 hover:text-white"
                 onClick={handleLightboxPreviousProject}
                 disabled={getCurrentProjectIndex() === 0}
               >
@@ -252,11 +377,11 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
                 Projeto Anterior
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="text-white hover:bg-white/20"
+                className="border-white/10 bg-black/60 text-white hover:bg-black/80 hover:text-white"
                 onClick={handleLightboxNextProject}
-                disabled={getCurrentProjectIndex() === projects.length - 1}
+                disabled={getCurrentProjectIndex() === visible.length - 1}
               >
                 Próximo Projeto
                 <ChevronRight className="h-4 w-4 ml-2" />
@@ -266,32 +391,36 @@ const PortfolioGallery = ({ projects }: PortfolioGalleryProps) => {
             {/* Image Navigation */}
             {lightboxImageIndex > 0 && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
-                className="absolute left-4 top-1/2 -translate-y-1/2 z-50 text-white hover:bg-white/20"
+                className="absolute left-4 top-1/2 z-50 h-11 w-11 -translate-y-1/2 border-white/10 bg-black/60 text-white hover:bg-black/80 hover:text-white"
+                aria-label="Imagem anterior"
                 onClick={handleLightboxPrevious}
               >
-                <ChevronLeft className="h-8 w-8" />
+                <ChevronLeft className="h-6 w-6" />
               </Button>
             )}
 
             {lightboxImageIndex < lightboxImages.length - 1 && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
-                className="absolute right-4 top-1/2 -translate-y-1/2 z-50 text-white hover:bg-white/20"
+                className="absolute right-4 top-1/2 z-50 h-11 w-11 -translate-y-1/2 border-white/10 bg-black/60 text-white hover:bg-black/80 hover:text-white"
+                aria-label="Próxima imagem"
                 onClick={handleLightboxNext}
               >
-                <ChevronRight className="h-8 w-8" />
+                <ChevronRight className="h-6 w-6" />
               </Button>
             )}
 
-            {/* Main Image */}
+            {/* Main Image — altura travada: max-h-full só resolve porque o
+                DialogContent ganhou h-[95vh]; senão a imagem estourava a caixa
+                e empurrava os controles para fora da tela. */}
             {lightboxImages[lightboxImageIndex] && (
               <img
                 src={lightboxImages[lightboxImageIndex]}
                 alt={`Imagem ${lightboxImageIndex + 1}`}
-                className="max-w-full max-h-full object-contain"
+                className="max-h-full max-w-full object-contain"
               />
             )}
 

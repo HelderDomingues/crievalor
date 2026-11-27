@@ -1,5 +1,5 @@
 import React from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Index from "@/pages/Index";
 import NotFound from "@/pages/NotFound";
 import AdminSetup from "@/pages/AdminSetup";
@@ -16,9 +16,8 @@ import Contato from "@/pages/Contato";
 import Projetos from "@/pages/Projetos";
 import OficinaLideres from "@/pages/OficinaLideres";
 import Mentorias from "@/pages/Mentorias";
-import ComingSoon from "@/pages/ComingSoon";
+import PortfolioPage from "@/pages/PortfolioPage";
 import Pricing from "@/pages/Pricing";
-import IdentidadeVisualOriginal from "@/pages/IdentidadeVisualOriginal";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import RefundPolicy from "@/pages/RefundPolicy";
 import TermsOfService from "@/pages/TermsOfService";
@@ -97,14 +96,9 @@ export const router = createBrowserRouter([
         path: "lumia",
         element: <Ecosystem />,
       },
-      {
-        path: "identidade-visual",
-        element: <ComingSoon />,
-      },
-      {
-        path: "identidade-visual-preview",
-        element: <IdentidadeVisualOriginal />,
-      },
+      { path: "portfolio", element: <PortfolioPage /> },
+      { path: "identidade-visual", element: <Navigate to="/portfolio" replace /> },
+      { path: "identidade-visual-preview", element: <Navigate to="/portfolio" replace /> },
       {
         path: "politica-de-privacidade",
         element: <PrivacyPolicy />,

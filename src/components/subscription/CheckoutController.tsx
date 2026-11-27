@@ -233,7 +233,7 @@ const CheckoutController: React.FC<CheckoutControllerProps> = ({
         'avancado': 81000     // R$ 810
       };
       
-      let amountCents = planAmounts[planId] || 56000;
+      const amountCents = planAmounts[planId] || 56000;
       
       console.log(`[${processId}] Requesting checkout for plan: ${planId}, amount: ${amountCents} cents (R$ ${amountCents/100})`);
 
@@ -321,7 +321,7 @@ const CheckoutController: React.FC<CheckoutControllerProps> = ({
       setProcessingStep("error");
 
       // Enhanced error logging
-      let errorMessage = error.message || "Não foi possível iniciar o processo de assinatura.";
+      const errorMessage = error.message || "Não foi possível iniciar o processo de assinatura.";
 
       console.log(`[${processId}] Error details:`, {
         message: errorMessage,

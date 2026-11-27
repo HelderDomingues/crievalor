@@ -115,7 +115,7 @@ async function processIncomingMessage(supabaseClient: any, message: WhatsAppMess
   console.log(`Processing message from ${phoneNumber}: ${content}`)
 
   // Find or create conversation
-  let { data: conversation, error: conversationError } = await supabaseClient
+  const { data: conversation, error: conversationError } = await supabaseClient
     .from('whatsapp_conversations')
     .select('*')
     .eq('phone_number', phoneNumber)
@@ -199,7 +199,7 @@ async function processMessageStatus(supabaseClient: any, status: any) {
 
 async function processLead(supabaseClient: any, phoneNumber: string, messageContent: string, conversationId: string) {
   // Check if lead already exists
-  let { data: lead, error: leadError } = await supabaseClient
+  const { data: lead, error: leadError } = await supabaseClient
     .from('leads')
     .select('*')
     .eq('phone', phoneNumber)

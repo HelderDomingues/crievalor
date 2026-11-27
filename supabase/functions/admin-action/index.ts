@@ -49,6 +49,7 @@ serve(async (req) => {
 
         switch (action) {
             case 'createUser':
+            {
                 if (!email || !password) throw new Error('Email and password required');
                 const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
                     email,
@@ -59,8 +60,10 @@ serve(async (req) => {
                 if (createError) throw createError;
                 result = newUser;
                 break;
+            }
 
             case 'deleteUser':
+            {
                 if (!userId) throw new Error('User ID required');
                 const { error: deleteError } = await supabase.auth.admin.deleteUser(userId);
                 if (deleteError) throw deleteError;
@@ -68,8 +71,10 @@ serve(async (req) => {
                 // await supabase.from('profiles').delete().eq('id', userId);
                 result = { success: true };
                 break;
+            }
 
             case 'updateUser':
+            {
                 if (!userId) throw new Error('User ID required');
                 const updates: any = {};
                 if (email) updates.email = email;
@@ -80,6 +85,7 @@ serve(async (req) => {
                 if (updateError) throw updateError;
                 result = updatedUser;
                 break;
+            }
 
             default:
                 throw new Error('Invalid action');

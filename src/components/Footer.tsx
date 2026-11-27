@@ -103,7 +103,7 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/identidade-visual" className="text-muted-foreground hover:text-primary transition-colors text-sm">
+                <Link to="/portfolio" className="text-muted-foreground hover:text-primary transition-colors text-sm">
                   Branding
                 </Link>
               </li>
