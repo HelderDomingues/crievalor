@@ -30,8 +30,7 @@ export const MaterialFolderView: React.FC<MaterialFolderViewProps> = ({
 
     // Filter materials that are in the current folder
     const currentMaterials = materials.filter(m => {
-        // @ts-ignore - folder_id might not be in the type yet if not updated
-        const materialFolderId = m.folder_id;
+        const materialFolderId = (m as typeof m & { folder_id?: string | null }).folder_id;
         return (materialFolderId === currentFolderId) || (!materialFolderId && !currentFolderId);
     });
 

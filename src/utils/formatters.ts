@@ -71,7 +71,7 @@ export const isValidCPF = (cpf: string): boolean => {
     sum += parseInt(digits.charAt(i)) * (10 - i);
   }
   let remainder = sum % 11;
-  let verificationDigit1 = remainder < 2 ? 0 : 11 - remainder;
+  const verificationDigit1 = remainder < 2 ? 0 : 11 - remainder;
   
   if (parseInt(digits.charAt(9)) !== verificationDigit1) return false;
   
@@ -81,7 +81,7 @@ export const isValidCPF = (cpf: string): boolean => {
     sum += parseInt(digits.charAt(i)) * (11 - i);
   }
   remainder = sum % 11;
-  let verificationDigit2 = remainder < 2 ? 0 : 11 - remainder;
+  const verificationDigit2 = remainder < 2 ? 0 : 11 - remainder;
   
   return parseInt(digits.charAt(10)) === verificationDigit2;
 };

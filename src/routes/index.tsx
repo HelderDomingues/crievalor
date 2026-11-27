@@ -1,8 +1,8 @@
 import React from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Index from "@/pages/Index";
 import NotFound from "@/pages/NotFound";
-import Portfolio from "@/pages/Portfolio";
+import PortfolioPage from "@/pages/PortfolioPage";
 import AdminSetup from "@/pages/AdminSetup";
 
 import PortfolioAdmin from "@/pages/PortfolioAdmin";
@@ -324,7 +324,15 @@ export const router = createBrowserRouter([
       // Blog Routes
       {
         path: "portfolio",
-        element: <Portfolio />,
+        element: <PortfolioPage />,
+      },
+      {
+        path: "identidade-visual",
+        element: <Navigate to="/portfolio" replace />,
+      },
+      {
+        path: "identidade-visual-preview",
+        element: <Navigate to="/portfolio" replace />,
       },
       {
         path: "blog",

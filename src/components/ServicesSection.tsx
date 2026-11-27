@@ -57,6 +57,7 @@ const services: Service[] = [
     icon: Palette,
     title: "Branding",
     description: "Desenvolvimento de marcas e identidades visuais completas para seu negócio.",
+    route: "/portfolio",
     color: "bg-pink-500/10 text-pink-500",
     details: [
       "Criação de identidade visual",

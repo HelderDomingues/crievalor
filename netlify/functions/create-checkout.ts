@@ -50,7 +50,7 @@ class CreateCheckoutController extends BaseController {
             const userId = verifiedUserId;
 
             // 1. Get or Create Workspace for user
-            let { data: workspace, error: wsError } = await (supabaseAdmin as any).from("workspaces")
+            const { data: workspace, error: wsError } = await (supabaseAdmin as any).from("workspaces")
                 .select("id")
                 .eq("owner_id", userId)
                 .maybeSingle();
@@ -143,7 +143,7 @@ class CreateCheckoutController extends BaseController {
             // 3.1 Check for ANY existing subscription for this user to avoid duplicates
             // We look for 'pending', 'trialing' or 'active' across ALL plans.
             // If they are on 'basico' (trial) and buy 'avancado', we reuse/update the record.
-            let { data: existingSub, error: subFetchError } = await supabaseAdmin
+            const { data: existingSub, error: subFetchError } = await supabaseAdmin
                 .from("subscriptions")
                 .select()
                 .eq('user_id', userId)
